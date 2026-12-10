@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build iPhone27Simulator for Windows
+    name: Build iPhone27Simulator with Unity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,6 +22,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           buildMethod: WindowsBuild.Build
+          buildPath: Build/Windows
           versioning: None
 
       - name: Upload Windows build
@@ -29,4 +30,28 @@ jobs:
         with:
           name: iPhone27Simulator-Windows
           path: Build/Windows
+          if-no-files-found: error
+
+  installer:
+    name: Package per-user Setup.exe
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: iPhone27Simulator-Windows
+          path: Build/Windows
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Create installer
+        run: iscc installer.iss
+
+      - name: Upload Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPhone27Simulator-Setup
+          path: Output/iPhone27Simulator-Setup.exe
           if-no-files-found: error
